@@ -1,0 +1,118 @@
+@page "/expenses/edit"
+@using Microsoft.EntityFrameworkCore
+@using Expenses.Data
+@using Expenses.Models
+@inject IDbContextFactory<ExpensesContext> DbFactory
+@inject NavigationManager NavigationManager
+
+<PageTitle>Edit</PageTitle>
+
+<h1>Edit</h1>
+
+<h2>Expense</h2>
+<hr />
+@if (Expense is null)
+{
+    <p><em>Loading...</em></p>
+}
+else
+{
+    <div class="row">
+        <div class="col-md-4">
+            <EditForm method="post" Model="Expense" OnValidSubmit="UpdateExpense" FormName="edit" Enhance>
+                <DataAnnotationsValidator />
+                <ValidationSummary role="alert" />
+                <input type="hidden" name="Expense.Id" value="@Expense.Id" />
+                <div class="mb-3">
+                    <label for="title" class="form-label">Title:</label>
+                    <InputText id="title" @bind-Value="Expense.Title" class="form-control" />
+                    <ValidationMessage For="() => Expense.Title" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="comment" class="form-label">Comment:</label>
+                    <InputText id="comment" @bind-Value="Expense.Comment" class="form-control" />
+                    <ValidationMessage For="() => Expense.Comment" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="amount" class="form-label">Amount:</label>
+                    <InputNumber id="amount" @bind-Value="Expense.Amount" class="form-control" />
+                    <ValidationMessage For="() => Expense.Amount" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="spenton" class="form-label">SpentOn:</label>
+                    <InputDate id="spenton" @bind-Value="Expense.SpentOn" class="form-control" />
+                    <ValidationMessage For="() => Expense.SpentOn" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="postedon" class="form-label">PostedOn:</label>
+                    <InputDate id="postedon" @bind-Value="Expense.PostedOn" class="form-control" />
+                    <ValidationMessage For="() => Expense.PostedOn" class="text-danger" />
+                </div>
+                <div class="mb-3">
+                    <label for="payment-method" class="form-label">Method:</label>
+                    <InputSelect id="payment-method" @bind-Value="Expense.Method" class="form-select">
+                        @foreach (var m in Enum.GetValues<PaymentMethod>())
+                        {
+                            <option value="@m">@m</option>
+                        }
+                    </InputSelect>
+                    <ValidationMessage For="() => Expense.Method" class="text-danger" />
+                </div>
+                <button type="submit" class="btn btn-primary">Save</button>
+            </EditForm>
+        </div>
+    </div>
+}
+
+<div>
+    <a href="/expenses">Back to List</a>
+</div>
+
+@code {
+    [SupplyParameterFromQuery]
+    private int Id { get; set; }
+
+    [SupplyParameterFromForm]
+    private Expense? Expense { get; set; }
+
+    protected override async Task OnInitializedAsync()
+    {
+        using var context = DbFactory.CreateDbContext();
+        Expense ??= await context.Expenses.FirstOrDefaultAsync(m => m.Id == Id);
+
+        if (Expense is null)
+        {
+            NavigationManager.NotFound();
+        }
+    }
+
+    private async Task UpdateExpense()
+    {
+        using var context = DbFactory.CreateDbContext();
+        context.Attach(Expense!).State = EntityState.Modified;
+
+        try
+        {
+            await context.SaveChangesAsync();
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            if (!ExpenseExists(Expense!.Id))
+            {
+                NavigationManager.NotFound();
+            }
+            else
+            {
+                throw;
+            }
+        }
+
+        NavigationManager.NavigateTo("/expenses");
+    }
+
+    private bool ExpenseExists(int id)
+    {
+        using var context = DbFactory.CreateDbContext();
+        return context.Expenses.Any(e => e.Id == id);
+    }
+}
