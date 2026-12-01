@@ -1,0 +1,34 @@
+<div class="card mb-2">
+    <div class="card-body">
+        @if (!string.IsNullOrWhiteSpace(Caption))
+        {
+            <h6 class="text-muted">@Caption</h6>
+        }
+        <h5 class="card-title">@Expense.Title</h5>
+        <p class="card-text">Сума: @Expense.Amount.ToString("N2")</p>
+        <p class="card-text">Дата витрати: @Expense.SpentOn.ToString("dd.MM.yyyy")</p>
+        @if (ShowDetails)
+        {
+            <p class="card-text">Спосіб оплати: @Expense.Method</p>
+            @if (Expense.PostedOn is DateOnly posted)
+            {
+                <p class="card-text">Списано: @posted.ToString("dd.MM.yyyy")</p>
+            }
+            @if (!string.IsNullOrWhiteSpace(Expense.Comment))
+            {
+                <p class="card-text">Коментар: @Expense.Comment</p>
+            }
+        }
+    </div>
+</div>
+
+@code {
+    [Parameter, EditorRequired]
+    public Expense Expense { get; set; } = default!;
+
+    [Parameter]
+    public string? Caption { get; set; }
+
+    [Parameter]
+    public bool ShowDetails { get; set; } = true;
+}
